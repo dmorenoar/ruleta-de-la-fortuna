@@ -721,6 +721,32 @@ let angle    = 0;
 let spinning = false;
 let lastSectorIdx = -1;
 
+// ── Persistència (localStorage: es queda en aquest navegador) ──
+const STORAGE_KEY = 'ruleta-alumnat-v1';
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      names,
+      used: [...usedSet],
+      history,
+      noRepeat: document.getElementById('chkNoRepeat').checked,
+    }));
+  } catch(e) {} // emmagatzematge bloquejat o ple: l'app continua sense desar
+}
+
+function loadState() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!data) return;
+    const isName = n => typeof n === 'string' && n;
+    if (Array.isArray(data.names))   names   = data.names.filter(isName);
+    if (Array.isArray(data.used))    usedSet = new Set(data.used.filter(n => names.includes(n)));
+    if (Array.isArray(data.history)) history = data.history.filter(h => h && isName(h.name));
+    if (typeof data.noRepeat === 'boolean') document.getElementById('chkNoRepeat').checked = data.noRepeat;
+  } catch(e) {} // dades corruptes: es comença de zero
+}
+
 function activeNames() {
   const noRepeat = document.getElementById('chkNoRepeat').checked;
   return noRepeat ? names.filter(n => !usedSet.has(n)) : names;
@@ -913,6 +939,7 @@ function launchConfetti() {
 
 // ── Renderitzar llista ──
 function renderList() {
+  saveState();
   const ul = document.getElementById('nameList');
   ul.innerHTML = '';
 
@@ -961,6 +988,7 @@ function renderList() {
 
 // ── Renderitzar historial ──
 function renderHistory() {
+  saveState();
   const ul = document.getElementById('historyList');
   ul.innerHTML = '';
 
@@ -1095,6 +1123,7 @@ document.getElementById('btnImport').addEventListener('click', () => {
 });
 
 // Init
+loadState();
 renderList();
 renderHistory();
 drawWheel();
